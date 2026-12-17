@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createEvent,
   EventValidationError,
+  getEventById,
   getEvents,
+  isEventEnded,
   type CampusEvent,
 } from "./events";
 import { validateEventInput, type CreateEventInput } from "./validation";
@@ -227,5 +229,75 @@ describe("getEvents", () => {
     await expect(getEvents(undefined, mockClient)).rejects.toThrow(
       /Failed to fetch events: connection refused/
     );
+  });
+});
+
+describe("getEventById", () => {
+  it("returns null without querying DB when id is not a valid UUID", async () => {
+    const from = vi.fn();
+    const mockClient = { from } as unknown as SupabaseClient;
+
+    const event = await getEventById("not-a-uuid", mockClient);
+
+    expect(event).toBeNull();
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it("returns the matching event when found", async () => {
+    const maybeSingle = vi
+      .fn()
+      .mockResolvedValue({ data: SAMPLE_EVENT, error: null });
+    const eq = vi.fn().mockReturnValue({ maybeSingle });
+    const select = vi.fn().mockReturnValue({ eq });
+    const from = vi.fn().mockReturnValue({ select });
+    const mockClient = { from } as unknown as SupabaseClient;
+
+    const event = await getEventById(SAMPLE_EVENT.id, mockClient);
+
+    expect(from).toHaveBeenCalledWith("events");
+    expect(select).toHaveBeenCalledWith("*");
+    expect(eq).toHaveBeenCalledWith("id", SAMPLE_EVENT.id);
+    expect(event).toEqual(SAMPLE_EVENT);
+  });
+
+  it("returns null when no event matches the UUID", async () => {
+    const maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
+    const eq = vi.fn().mockReturnValue({ maybeSingle });
+    const select = vi.fn().mockReturnValue({ eq });
+    const from = vi.fn().mockReturnValue({ select });
+    const mockClient = { from } as unknown as SupabaseClient;
+
+    const event = await getEventById(SAMPLE_EVENT.id, mockClient);
+
+    expect(event).toBeNull();
+  });
+
+  it("throws a descriptive error when Supabase query fails", async () => {
+    const maybeSingle = vi.fn().mockResolvedValue({
+      data: null,
+      error: { message: "permission denied" },
+    });
+    const eq = vi.fn().mockReturnValue({ maybeSingle });
+    const select = vi.fn().mockReturnValue({ eq });
+    const from = vi.fn().mockReturnValue({ select });
+    const mockClient = { from } as unknown as SupabaseClient;
+
+    await expect(getEventById(SAMPLE_EVENT.id, mockClient)).rejects.toThrow(
+      /Failed to fetch event: permission denied/
+    );
+  });
+});
+
+describe("isEventEnded", () => {
+  const referenceNow = new Date("2026-12-17T20:00:00.000Z");
+
+  it("returns true when the event date is in the past or equal to now", () => {
+    expect(isEventEnded("2026-12-17T19:59:59.000Z", referenceNow)).toBe(true);
+    expect(isEventEnded("2026-12-17T20:00:00.000Z", referenceNow)).toBe(true);
+  });
+
+  it("returns false for future dates or invalid date strings", () => {
+    expect(isEventEnded("2026-12-20T15:00:00.000Z", referenceNow)).toBe(false);
+    expect(isEventEnded("not-a-date", referenceNow)).toBe(false);
   });
 });

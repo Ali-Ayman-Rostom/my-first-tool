@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getEvents, type CampusEvent } from "@/lib/events";
+import { getEvents, isEventEnded, type CampusEvent } from "@/lib/events";
+import {
+  calculateRemainingSeats,
+  getRegistrationCountsByEventIds,
+} from "@/lib/registrations";
 import {
   EVENT_CATEGORIES,
   isEventCategory,
@@ -43,12 +47,18 @@ async function EventFeedSection({ searchParams }: EventFeedSectionProps) {
     rawCategory && isEventCategory(rawCategory) ? rawCategory : "All";
 
   let events: CampusEvent[] = [];
+  let registrationCounts: Record<string, number> = {};
   let loadError: string | null = null;
 
   try {
     events = await getEvents(
       activeCategory === "All" ? undefined : activeCategory
     );
+    if (events.length > 0) {
+      registrationCounts = await getRegistrationCountsByEventIds(
+        events.map((event) => event.id)
+      );
+    }
   } catch (err) {
     loadError =
       err instanceof Error
@@ -134,54 +144,89 @@ async function EventFeedSection({ searchParams }: EventFeedSectionProps) {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {events.map((event) => (
-            <article
-              key={event.id}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition hover:border-indigo-200 hover:shadow-sm"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${CATEGORY_BADGE_STYLES[event.category]}`}
+          {events.map((event) => {
+            const hasEnded = isEventEnded(event.date_time);
+            const remainingSeats = calculateRemainingSeats(
+              event.capacity,
+              registrationCounts[event.id] ?? 0
+            );
+            const isFull = remainingSeats <= 0;
+
+            return (
+              <article
+                key={event.id}
+                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition hover:border-indigo-200 hover:shadow-sm"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${CATEGORY_BADGE_STYLES[event.category]}`}
+                    >
+                      {event.category}
+                    </span>
+                    {hasEnded ? (
+                      <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200">
+                        Ended
+                      </span>
+                    ) : isFull ? (
+                      <span className="inline-flex items-center rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-200">
+                        Full
+                      </span>
+                    ) : (
+                      <span className="text-xs font-medium text-emerald-700">
+                        {remainingSeats} of {event.capacity} left
+                      </span>
+                    )}
+                  </div>
+
+                  <h2 className="mt-4 text-lg font-semibold leading-snug text-slate-900">
+                    <Link
+                      href={`/events/${event.id}`}
+                      className="transition hover:text-indigo-600"
+                    >
+                      {event.title}
+                    </Link>
+                  </h2>
+
+                  <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600">
+                    {event.description}
+                  </p>
+                </div>
+
+                <dl className="mt-6 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
+                  <div className="flex items-start justify-between gap-3">
+                    <dt className="font-medium text-slate-500">When</dt>
+                    <dd className="text-right font-medium text-slate-800">
+                      {formatEventDate(event.date_time)}
+                    </dd>
+                  </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <dt className="font-medium text-slate-500">Where</dt>
+                    <dd className="text-right text-slate-800">
+                      {event.location}
+                    </dd>
+                  </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <dt className="font-medium text-slate-500">Organizer</dt>
+                    <dd className="text-right text-slate-800">
+                      {event.organizer}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="mt-4 border-t border-slate-100 pt-3">
+                  <Link
+                    href={`/events/${event.id}`}
+                    className="inline-flex items-center text-sm font-semibold text-indigo-600 transition hover:text-indigo-700"
                   >
-                    {event.category}
-                  </span>
-                  <span className="text-xs font-medium text-slate-500">
-                    {event.capacity} {event.capacity === 1 ? "seat" : "seats"}
-                  </span>
+                    {hasEnded || isFull
+                      ? "View details \u2192"
+                      : "View details & register \u2192"}
+                  </Link>
                 </div>
-
-                <h2 className="mt-4 text-lg font-semibold leading-snug text-slate-900">
-                  {event.title}
-                </h2>
-
-                <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600">
-                  {event.description}
-                </p>
-              </div>
-
-              <dl className="mt-6 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
-                <div className="flex items-start justify-between gap-3">
-                  <dt className="font-medium text-slate-500">When</dt>
-                  <dd className="text-right font-medium text-slate-800">
-                    {formatEventDate(event.date_time)}
-                  </dd>
-                </div>
-                <div className="flex items-start justify-between gap-3">
-                  <dt className="font-medium text-slate-500">Where</dt>
-                  <dd className="text-right text-slate-800">
-                    {event.location}
-                  </dd>
-                </div>
-                <div className="flex items-start justify-between gap-3">
-                  <dt className="font-medium text-slate-500">Organizer</dt>
-                  <dd className="text-right text-slate-800">
-                    {event.organizer}
-                  </dd>
-                </div>
-              </dl>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
     </>

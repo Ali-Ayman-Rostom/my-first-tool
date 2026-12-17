@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseClient } from "./supabase";
 import {
   isEventCategory,
+  isValidUuid,
   validateEventInput,
   type CreateEventInput,
   type EventCategory,
@@ -28,6 +29,17 @@ export class EventValidationError extends Error {
     this.name = "EventValidationError";
     this.errors = errors;
   }
+}
+
+export function isEventEnded(
+  dateTime: string,
+  now: Date = new Date()
+): boolean {
+  const eventDate = new Date(dateTime);
+  if (Number.isNaN(eventDate.getTime())) {
+    return false;
+  }
+  return eventDate.getTime() <= now.getTime();
 }
 
 export async function getEvents(
@@ -61,6 +73,30 @@ export async function getEvents(
   }
 
   return (data ?? []) as CampusEvent[];
+}
+
+export async function getEventById(
+  id: string,
+  client?: SupabaseClient
+): Promise<CampusEvent | null> {
+  const normalizedId = id.trim();
+
+  if (!isValidUuid(normalizedId)) {
+    return null;
+  }
+
+  const supabase = client ?? getSupabaseClient();
+  const { data, error } = await supabase
+    .from("events")
+    .select("*")
+    .eq("id", normalizedId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to fetch event: ${error.message}`);
+  }
+
+  return (data as CampusEvent | null) ?? null;
 }
 
 export async function createEvent(
