@@ -39,6 +39,84 @@ export function isEventCategory(value: string): value is EventCategory {
   return (EVENT_CATEGORIES as readonly string[]).includes(value);
 }
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function isValidUuid(value: string): boolean {
+  return UUID_PATTERN.test(value);
+}
+
+export interface CreateRegistrationInput {
+  event_id: string;
+  student_name: string;
+  student_email: string;
+}
+
+export interface ValidatedRegistrationInput {
+  event_id: string;
+  student_name: string;
+  student_email: string;
+}
+
+export type RegistrationValidationErrors = Partial<
+  Record<keyof CreateRegistrationInput, string>
+>;
+
+export type RegistrationValidationResult =
+  | { success: true; data: ValidatedRegistrationInput }
+  | {
+      success: false;
+      errors: RegistrationValidationErrors;
+      message: string;
+    };
+
+export function validateRegistrationInput(
+  input: CreateRegistrationInput
+): RegistrationValidationResult {
+  const errors: RegistrationValidationErrors = {};
+
+  const eventId =
+    typeof input.event_id === "string" ? input.event_id.trim() : "";
+  if (!eventId || !isValidUuid(eventId)) {
+    errors.event_id = "A valid event ID is required.";
+  }
+
+  const studentName =
+    typeof input.student_name === "string" ? input.student_name.trim() : "";
+  if (!studentName) {
+    errors.student_name = "Name is required.";
+  }
+
+  const studentEmail =
+    typeof input.student_email === "string"
+      ? input.student_email.trim().toLowerCase()
+      : "";
+  if (!studentEmail) {
+    errors.student_email = "University email is required.";
+  } else if (!EMAIL_PATTERN.test(studentEmail)) {
+    errors.student_email = "Please enter a valid email address.";
+  }
+
+  const errorMessages = Object.values(errors);
+  if (errorMessages.length > 0) {
+    return {
+      success: false,
+      errors,
+      message: errorMessages.join(" "),
+    };
+  }
+
+  return {
+    success: true,
+    data: {
+      event_id: eventId,
+      student_name: studentName,
+      student_email: studentEmail,
+    },
+  };
+}
+
 export function validateEventInput(input: CreateEventInput): ValidationResult {
   const errors: EventValidationErrors = {};
 
