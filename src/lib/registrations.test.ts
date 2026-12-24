@@ -31,6 +31,7 @@ const SAMPLE_EVENT: CampusEvent = {
   date_time: "2026-12-20T15:00:00.000Z",
   location: "Engineering Hall 204",
   capacity: 2,
+  target_majors: ["all"],
   created_at: "2026-12-15T20:00:00.000Z",
 };
 

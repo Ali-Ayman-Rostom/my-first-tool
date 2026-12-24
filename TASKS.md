@@ -1,4 +1,4 @@
-# CampusHub — Tasks
+np# CampusHub — Tasks
 
 ## Phase 1: Scaffold & Database Setup
 - [x] Initialize Next.js (App Router, TypeScript, Tailwind CSS) project.

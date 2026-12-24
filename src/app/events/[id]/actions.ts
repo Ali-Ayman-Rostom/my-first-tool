@@ -9,6 +9,7 @@ import {
   registerForEvent,
   RegistrationValidationError,
 } from "@/lib/registrations";
+import { createClient } from "@/lib/supabase/server";
 import type { RegistrationValidationErrors } from "@/lib/validation";
 
 export interface RegistrationFormValues {
@@ -41,11 +42,30 @@ export async function registerForEventAction(
   };
 
   try {
-    await registerForEvent({
-      event_id: eventId,
-      student_name: values.student_name,
-      student_email: values.student_email,
-    });
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return {
+        success: false,
+        message: null,
+        error: "Please sign in to register for this event.",
+        fieldErrors: {},
+        values,
+        resetKey: prevState.resetKey,
+      };
+    }
+
+    await registerForEvent(
+      {
+        event_id: eventId,
+        student_name: values.student_name,
+        student_email: values.student_email,
+      },
+      supabase
+    );
   } catch (err) {
     if (err instanceof RegistrationValidationError) {
       return {
@@ -109,10 +129,7 @@ export async function registerForEventAction(
     message: "You're registered for this event!",
     error: null,
     fieldErrors: {},
-    values: {
-      student_name: "",
-      student_email: "",
-    },
+    values,
     resetKey: prevState.resetKey + 1,
   };
 }

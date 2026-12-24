@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #040814;
+  --surface: #070d1f;
+  --foreground: #f8fafc;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -17,4 +19,54 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+.eui-ambient-bg {
+  background-color: #040814;
+  background-image:
+    radial-gradient(
+      ellipse 70% 45% at 15% -5%,
+      rgba(29, 78, 216, 0.22),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse 55% 40% at 88% 0%,
+      rgba(6, 182, 212, 0.14),
+      transparent 55%
+    );
+}
+
+.eui-tech-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.eui-dot-matrix {
+  background-image: radial-gradient(
+    rgba(6, 182, 212, 0.22) 1px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+}
+
+@keyframes eui-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.eui-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.03) 25%,
+    rgba(6, 182, 212, 0.09) 50%,
+    rgba(255, 255, 255, 0.03) 75%
+  );
+  background-size: 200% 100%;
+  animation: eui-shimmer 1.7s ease-in-out infinite;
 }

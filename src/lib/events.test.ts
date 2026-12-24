@@ -2,13 +2,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import {
   createEvent,
+  deleteEvent,
   EventValidationError,
   getEventById,
   getEvents,
   isEventEnded,
   type CampusEvent,
 } from "./events";
-import { validateEventInput, type CreateEventInput } from "./validation";
+import {
+  validateEventInput,
+  validateSignInInput,
+  validateSignUpInput,
+  type CreateEventInput,
+} from "./validation";
 
 const VALID_INPUT: CreateEventInput = {
   title: "  Intro to TypeScript  ",
@@ -29,6 +35,7 @@ const SAMPLE_EVENT: CampusEvent = {
   date_time: "2026-12-20T15:00:00.000Z",
   location: "Engineering Hall 204",
   capacity: 40,
+  target_majors: ["all"],
   created_at: "2026-12-15T20:00:00.000Z",
 };
 
@@ -45,6 +52,7 @@ describe("validateEventInput", () => {
         date_time: "2026-12-20T15:00:00.000Z",
         location: "Engineering Hall 204",
         capacity: 40,
+        target_majors: ["all"],
       });
     }
   });
@@ -143,6 +151,7 @@ describe("createEvent", () => {
       date_time: "2026-12-20T15:00:00.000Z",
       location: "Engineering Hall 204",
       capacity: 40,
+      target_majors: ["all"],
     });
     expect(select).toHaveBeenCalledWith("*");
     expect(single).toHaveBeenCalled();
@@ -299,5 +308,124 @@ describe("isEventEnded", () => {
   it("returns false for future dates or invalid date strings", () => {
     expect(isEventEnded("2026-12-20T15:00:00.000Z", referenceNow)).toBe(false);
     expect(isEventEnded("not-a-date", referenceNow)).toBe(false);
+  });
+});
+
+describe("target_majors validation & filtering", () => {
+  it("normalizes target_majors and collapses to ['all'] when 'all' is selected", () => {
+    const result = validateEventInput({
+      ...VALID_INPUT,
+      target_majors: ["cs", "all", "engineering"],
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.target_majors).toEqual(["all"]);
+    }
+  });
+
+  it("rejects empty target_majors array when explicitly passed", () => {
+    const result = validateEventInput({
+      ...VALID_INPUT,
+      target_majors: [],
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.target_majors).toMatch(/Select at least one/);
+    }
+  });
+
+  it("filters events by student major using overlaps(['all', major])", async () => {
+    const overlaps = vi
+      .fn()
+      .mockResolvedValue({ data: [SAMPLE_EVENT], error: null });
+    const order = vi.fn().mockReturnValue({ overlaps });
+    const select = vi.fn().mockReturnValue({ order });
+    const from = vi.fn().mockReturnValue({ select });
+    const mockClient = { from } as unknown as SupabaseClient;
+
+    const events = await getEvents({ studentMajor: "cs" }, mockClient);
+
+    expect(overlaps).toHaveBeenCalledWith("target_majors", ["all", "cs"]);
+    expect(events).toEqual([SAMPLE_EVENT]);
+  });
+});
+
+describe("deleteEvent", () => {
+  it("deletes an event by valid UUID", async () => {
+    const eq = vi.fn().mockResolvedValue({ error: null });
+    const del = vi.fn().mockReturnValue({ eq });
+    const from = vi.fn().mockReturnValue({ delete: del });
+    const mockClient = { from } as unknown as SupabaseClient;
+
+    await expect(
+      deleteEvent(SAMPLE_EVENT.id, mockClient)
+    ).resolves.toBeUndefined();
+    expect(from).toHaveBeenCalledWith("events");
+    expect(eq).toHaveBeenCalledWith("id", SAMPLE_EVENT.id);
+  });
+
+  it("rejects invalid UUID without querying DB", async () => {
+    const from = vi.fn();
+    const mockClient = { from } as unknown as SupabaseClient;
+
+    await expect(deleteEvent("bad-id", mockClient)).rejects.toThrow(
+      /valid event ID/
+    );
+    expect(from).not.toHaveBeenCalled();
+  });
+});
+
+describe("auth validation", () => {
+  it("validates sign up input with required major", () => {
+    const valid = validateSignUpInput({
+      full_name: "Ali Rostom",
+      email: "Ali@EUI.edu.eg",
+      password: "password123",
+      major: "cs",
+    });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.email).toBe("ali@eui.edu.eg");
+      expect(valid.data.major).toBe("cs");
+    }
+
+    const validStudent = validateSignUpInput({
+      full_name: "Ali Rostom",
+      email: "ali@students.eui.edu.eg",
+      password: "password123",
+      major: "engineering",
+    });
+    expect(validStudent.success).toBe(true);
+
+    const anyValidEmail = validateSignUpInput({
+      full_name: "Ali Rostom",
+      email: "ali@gmail.com",
+      password: "password123",
+      major: "cs",
+    });
+    expect(anyValidEmail.success).toBe(true);
+
+    const invalid = validateSignUpInput({
+      full_name: "",
+      email: "bad-email",
+      password: "123",
+      major: "invalid_major",
+    });
+    expect(invalid.success).toBe(false);
+    if (!invalid.success) {
+      expect(invalid.errors.full_name).toBeDefined();
+      expect(invalid.errors.email).toBeDefined();
+      expect(invalid.errors.password).toBeDefined();
+      expect(invalid.errors.major).toBeDefined();
+    }
+  });
+
+  it("validates sign in input", () => {
+    const invalid = validateSignInInput({ email: "", password: "" });
+    expect(invalid.success).toBe(false);
+    if (!invalid.success) {
+      expect(invalid.errors.email).toBeDefined();
+      expect(invalid.errors.password).toBeDefined();
+    }
   });
 });

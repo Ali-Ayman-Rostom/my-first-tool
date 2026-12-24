@@ -1,3 +1,11 @@
+import {
+  isStudentMajor,
+  isTargetMajor,
+  normalizeTargetMajors,
+  type StudentMajor,
+  type TargetMajor,
+} from "./majors";
+
 export const EVENT_CATEGORIES = [
   "Workshop",
   "Seminar",
@@ -15,6 +23,8 @@ export interface CreateEventInput {
   date_time: string;
   location: string;
   capacity: number | string;
+  target_majors?: string[];
+  image_url?: string | null;
 }
 
 export interface ValidatedEventInput {
@@ -25,6 +35,8 @@ export interface ValidatedEventInput {
   date_time: string;
   location: string;
   capacity: number;
+  target_majors: TargetMajor[];
+  image_url?: string | null;
 }
 
 export type EventValidationErrors = Partial<
@@ -181,6 +193,107 @@ export function validateEventInput(input: CreateEventInput): ValidationResult {
     errors.capacity = "Capacity must be a whole number greater than 0.";
   }
 
+  let targetMajors: TargetMajor[] = ["all"];
+  if (input.target_majors !== undefined) {
+    const rawMajors = Array.isArray(input.target_majors)
+      ? input.target_majors
+      : [];
+    const invalidMajors = rawMajors.filter((m) => !isTargetMajor(m.trim()));
+    if (invalidMajors.length > 0) {
+      errors.target_majors = "One or more selected target majors are invalid.";
+    } else {
+      const normalized = normalizeTargetMajors(rawMajors);
+      if (normalized.length === 0) {
+        errors.target_majors = "Select at least one target major.";
+      } else {
+        targetMajors = normalized;
+      }
+    }
+  }
+
+  const errorMessages = Object.values(errors);
+  if (errorMessages.length > 0) {
+    return {
+      success: false,
+      errors,
+      message: errorMessages.join(" "),
+    };
+  }
+
+  const data: ValidatedEventInput = {
+    title,
+    description,
+    category: category as EventCategory,
+    organizer,
+    date_time: normalizedDateTime,
+    location,
+    capacity: parsedCapacity,
+    target_majors: targetMajors,
+  };
+
+  if (input.image_url !== undefined) {
+    const trimmedUrl =
+      typeof input.image_url === "string" ? input.image_url.trim() : "";
+    data.image_url = trimmedUrl || null;
+  }
+
+  return {
+    success: true,
+    data,
+  };
+}
+
+export interface SignUpInput {
+  full_name: string;
+  email: string;
+  password: string;
+  major: string;
+}
+
+export interface ValidatedSignUpInput {
+  full_name: string;
+  email: string;
+  password: string;
+  major: StudentMajor;
+}
+
+export type SignUpValidationErrors = Partial<Record<keyof SignUpInput, string>>;
+
+export type SignUpValidationResult =
+  | { success: true; data: ValidatedSignUpInput }
+  | { success: false; errors: SignUpValidationErrors; message: string };
+
+export function validateSignUpInput(input: SignUpInput): SignUpValidationResult {
+  const errors: SignUpValidationErrors = {};
+
+  const fullName =
+    typeof input.full_name === "string" ? input.full_name.trim() : "";
+  if (!fullName) {
+    errors.full_name = "Full name is required.";
+  }
+
+  const email =
+    typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
+  if (!email) {
+    errors.email = "Email is required.";
+  } else if (!EMAIL_PATTERN.test(email)) {
+    errors.email = "Please enter a valid email address.";
+  }
+
+  const password = typeof input.password === "string" ? input.password : "";
+  if (!password) {
+    errors.password = "Password is required.";
+  } else if (password.length < 6) {
+    errors.password = "Password must be at least 6 characters.";
+  }
+
+  const major = typeof input.major === "string" ? input.major.trim() : "";
+  if (!major) {
+    errors.major = "Please select your major.";
+  } else if (!isStudentMajor(major)) {
+    errors.major = "Please select a valid major.";
+  }
+
   const errorMessages = Object.values(errors);
   if (errorMessages.length > 0) {
     return {
@@ -193,13 +306,55 @@ export function validateEventInput(input: CreateEventInput): ValidationResult {
   return {
     success: true,
     data: {
-      title,
-      description,
-      category: category as EventCategory,
-      organizer,
-      date_time: normalizedDateTime,
-      location,
-      capacity: parsedCapacity,
+      full_name: fullName,
+      email,
+      password,
+      major: major as StudentMajor,
+    },
+  };
+}
+
+export interface SignInInput {
+  email: string;
+  password: string;
+}
+
+export type SignInValidationErrors = Partial<Record<keyof SignInInput, string>>;
+
+export type SignInValidationResult =
+  | { success: true; data: SignInInput }
+  | { success: false; errors: SignInValidationErrors; message: string };
+
+export function validateSignInInput(input: SignInInput): SignInValidationResult {
+  const errors: SignInValidationErrors = {};
+
+  const email =
+    typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
+  if (!email) {
+    errors.email = "Email is required.";
+  } else if (!EMAIL_PATTERN.test(email)) {
+    errors.email = "Please enter a valid email address.";
+  }
+
+  const password = typeof input.password === "string" ? input.password : "";
+  if (!password) {
+    errors.password = "Password is required.";
+  }
+
+  const errorMessages = Object.values(errors);
+  if (errorMessages.length > 0) {
+    return {
+      success: false,
+      errors,
+      message: errorMessages.join(" "),
+    };
+  }
+
+  return {
+    success: true,
+    data: {
+      email,
+      password,
     },
   };
 }

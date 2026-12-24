@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { StudentMajor, TargetMajor } from "./majors";
 import { getSupabaseClient } from "./supabase";
 import {
   isEventCategory,
@@ -18,7 +19,14 @@ export interface CampusEvent {
   date_time: string;
   location: string;
   capacity: number;
+  target_majors: TargetMajor[];
+  image_url?: string | null;
   created_at: string;
+}
+
+export interface GetEventsOptions {
+  category?: string;
+  studentMajor?: StudentMajor | null;
 }
 
 export class EventValidationError extends Error {
@@ -43,10 +51,15 @@ export function isEventEnded(
 }
 
 export async function getEvents(
-  category?: string,
+  categoryOrOptions?: string | GetEventsOptions,
   client?: SupabaseClient
 ): Promise<CampusEvent[]> {
-  const normalizedCategory = category?.trim();
+  const options: GetEventsOptions =
+    typeof categoryOrOptions === "string"
+      ? { category: categoryOrOptions }
+      : (categoryOrOptions ?? {});
+
+  const normalizedCategory = options.category?.trim();
 
   if (
     normalizedCategory &&
@@ -64,6 +77,10 @@ export async function getEvents(
 
   if (normalizedCategory && normalizedCategory !== "All") {
     query = query.eq("category", normalizedCategory);
+  }
+
+  if (options.studentMajor) {
+    query = query.overlaps("target_majors", ["all", options.studentMajor]);
   }
 
   const { data, error } = await query;
@@ -121,4 +138,56 @@ export async function createEvent(
   }
 
   return data as CampusEvent;
+}
+
+export async function updateEvent(
+  id: string,
+  input: CreateEventInput,
+  client?: SupabaseClient
+): Promise<CampusEvent> {
+  const normalizedId = id.trim();
+
+  if (!isValidUuid(normalizedId)) {
+    throw new Error("A valid event ID is required.");
+  }
+
+  const validation = validateEventInput(input);
+  if (!validation.success) {
+    throw new EventValidationError(validation.message, validation.errors);
+  }
+
+  const supabase = client ?? getSupabaseClient();
+  const { data, error } = await supabase
+    .from("events")
+    .update(validation.data)
+    .eq("id", normalizedId)
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to update event: ${error.message}`);
+  }
+
+  return data as CampusEvent;
+}
+
+export async function deleteEvent(
+  id: string,
+  client?: SupabaseClient
+): Promise<void> {
+  const normalizedId = id.trim();
+
+  if (!isValidUuid(normalizedId)) {
+    throw new Error("A valid event ID is required.");
+  }
+
+  const supabase = client ?? getSupabaseClient();
+  const { error } = await supabase
+    .from("events")
+    .delete()
+    .eq("id", normalizedId);
+
+  if (error) {
+    throw new Error(`Failed to delete event: ${error.message}`);
+  }
 }

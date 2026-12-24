@@ -1,94 +1,110 @@
 "use client";
 
+import { motion } from "framer-motion";
+import { CheckCircle2, Mail, User } from "lucide-react";
 import { useActionState } from "react";
 import {
   registerForEventAction,
   type RegistrationActionState,
 } from "./actions";
 
-const INITIAL_REGISTRATION_STATE: RegistrationActionState = {
-  success: false,
-  message: null,
-  error: null,
-  fieldErrors: {},
-  values: {
-    student_name: "",
-    student_email: "",
-  },
-  resetKey: 0,
-};
-
 interface RegistrationFormProps {
   eventId: string;
   remainingSeats: number;
   hasEnded: boolean;
+  defaultName?: string;
+  defaultEmail?: string;
+  alreadyRegistered?: boolean;
 }
 
 export function RegistrationForm({
   eventId,
   remainingSeats,
   hasEnded,
+  defaultName = "",
+  defaultEmail = "",
+  alreadyRegistered = false,
 }: RegistrationFormProps) {
+  const initialState: RegistrationActionState = {
+    success: false,
+    message: null,
+    error: null,
+    fieldErrors: {},
+    values: {
+      student_name: defaultName,
+      student_email: defaultEmail,
+    },
+    resetKey: 0,
+  };
+
   const [state, formAction, isPending] = useActionState(
     registerForEventAction,
-    INITIAL_REGISTRATION_STATE
+    initialState
   );
 
   const isFull = remainingSeats <= 0;
-  const isClosed = hasEnded || isFull;
-  const showFullBanner = isFull && !hasEnded && !state.success;
+  const isRegistered = alreadyRegistered || state.success;
+  const isClosed = hasEnded || isFull || isRegistered;
+  const showFullBanner = isFull && !hasEnded && !isRegistered;
 
   const inputBaseClass =
-    "mt-1.5 block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs transition focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500";
+    "block w-full rounded-xl border bg-[#040814]/85 py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder:text-slate-500 transition focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50";
 
   function inputClass(hasError: boolean) {
     return hasError
-      ? `${inputBaseClass} border-red-400 focus:border-red-500 focus:ring-red-200`
-      : `${inputBaseClass} border-slate-300 focus:border-indigo-500 focus:ring-indigo-200`;
+      ? `${inputBaseClass} border-rose-500/70 focus:border-rose-400 focus:ring-rose-500/30`
+      : `${inputBaseClass} border-white/10 focus:border-cyan-400/70 focus:ring-cyan-500/25`;
   }
 
   return (
     <form
       action={formAction}
       noValidate
-      className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8"
+      className="space-y-5 rounded-3xl border border-white/10 bg-[#070d1f]/85 p-6 shadow-2xl shadow-black/45 backdrop-blur-xl sm:p-8"
     >
       <div>
-        <h2 className="text-lg font-semibold text-slate-900">
+        <h2 className="text-lg font-bold text-white">
           Register for this Event
         </h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Reserve your spot with your name and university email address.
+        <p className="mt-1 text-sm text-slate-400">
+          Reserve your seat using your EUI Campus Hub profile details.
         </p>
       </div>
 
-      {state.success && state.message && (
+      {isRegistered && (
         <div
           role="status"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          className="flex items-start gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3.5 text-sm text-emerald-200"
         >
-          <p className="font-medium">Registration confirmed</p>
-          <p className="mt-0.5 text-emerald-700">{state.message}</p>
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+          <div>
+            <p className="font-semibold text-emerald-100">
+              Registration confirmed
+            </p>
+            <p className="mt-0.5 text-emerald-300/90">
+              {state.message ?? "You are already registered for this event."}
+            </p>
+          </div>
         </div>
       )}
 
       {state.error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
         >
-          <p className="font-medium">Unable to register</p>
-          <p className="mt-0.5 text-red-700">{state.error}</p>
+          <p className="font-medium text-rose-100">Unable to register</p>
+          <p className="mt-0.5 text-rose-300/90">{state.error}</p>
         </div>
       )}
 
-      {hasEnded && (
+      {hasEnded && !isRegistered && (
         <div
           role="status"
-          className="rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-700"
+          className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-300"
         >
-          <p className="font-medium text-slate-900">This event has ended</p>
-          <p className="mt-0.5">
+          <p className="font-medium text-white">This event has ended</p>
+          <p className="mt-0.5 text-slate-400">
             Registration is closed because this event has already started or
             passed.
           </p>
@@ -98,10 +114,10 @@ export function RegistrationForm({
       {showFullBanner && (
         <div
           role="status"
-          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200"
         >
-          <p className="font-medium">This event is full</p>
-          <p className="mt-0.5 text-amber-800">
+          <p className="font-medium text-amber-100">This event is full</p>
+          <p className="mt-0.5 text-amber-300/90">
             All seats have been claimed, so registration is currently closed.
           </p>
         </div>
@@ -112,26 +128,29 @@ export function RegistrationForm({
       <div>
         <label
           htmlFor="student_name"
-          className="block text-sm font-medium text-slate-800"
+          className="block text-sm font-medium text-slate-200"
         >
-          Full Name <span className="text-red-500">*</span>
+          Full Name <span className="text-rose-400">*</span>
         </label>
-        <input
-          key={`name-${state.resetKey}`}
-          id="student_name"
-          name="student_name"
-          type="text"
-          defaultValue={state.values.student_name}
-          disabled={isClosed || isPending}
-          placeholder="e.g., Alex Rivera"
-          aria-invalid={Boolean(state.fieldErrors.student_name)}
-          aria-describedby={
-            state.fieldErrors.student_name ? "student-name-error" : undefined
-          }
-          className={inputClass(Boolean(state.fieldErrors.student_name))}
-        />
+        <div className="relative mt-1.5">
+          <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <input
+            key={`name-${state.resetKey}`}
+            id="student_name"
+            name="student_name"
+            type="text"
+            defaultValue={state.values.student_name}
+            disabled={isClosed || isPending}
+            placeholder="e.g., Ali Rostom"
+            aria-invalid={Boolean(state.fieldErrors.student_name)}
+            aria-describedby={
+              state.fieldErrors.student_name ? "student-name-error" : undefined
+            }
+            className={inputClass(Boolean(state.fieldErrors.student_name))}
+          />
+        </div>
         {state.fieldErrors.student_name && (
-          <p id="student-name-error" className="mt-1.5 text-xs text-red-600">
+          <p id="student-name-error" className="mt-1.5 text-xs text-rose-400">
             {state.fieldErrors.student_name}
           </p>
         )}
@@ -140,44 +159,61 @@ export function RegistrationForm({
       <div>
         <label
           htmlFor="student_email"
-          className="block text-sm font-medium text-slate-800"
+          className="block text-sm font-medium text-slate-200"
         >
-          University Email <span className="text-red-500">*</span>
+          University Email <span className="text-rose-400">*</span>
         </label>
-        <input
-          key={`email-${state.resetKey}`}
-          id="student_email"
-          name="student_email"
-          type="email"
-          defaultValue={state.values.student_email}
-          disabled={isClosed || isPending}
-          placeholder="e.g., alex.rivera@university.edu"
-          aria-invalid={Boolean(state.fieldErrors.student_email)}
-          aria-describedby={
-            state.fieldErrors.student_email ? "student-email-error" : undefined
-          }
-          className={inputClass(Boolean(state.fieldErrors.student_email))}
-        />
+        <div className="relative mt-1.5">
+          <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <input
+            key={`email-${state.resetKey}`}
+            id="student_email"
+            name="student_email"
+            type="email"
+            defaultValue={state.values.student_email}
+            disabled={isClosed || isPending}
+            placeholder="e.g., student@eui.edu.eg"
+            aria-invalid={Boolean(state.fieldErrors.student_email)}
+            aria-describedby={
+              state.fieldErrors.student_email
+                ? "student-email-error"
+                : undefined
+            }
+            className={inputClass(Boolean(state.fieldErrors.student_email))}
+          />
+        </div>
         {state.fieldErrors.student_email && (
-          <p id="student-email-error" className="mt-1.5 text-xs text-red-600">
+          <p id="student-email-error" className="mt-1.5 text-xs text-rose-400">
             {state.fieldErrors.student_email}
           </p>
         )}
       </div>
 
-      <button
+      <motion.button
+        whileTap={isClosed ? undefined : { scale: 0.97 }}
         type="submit"
         disabled={isClosed || isPending}
-        className="inline-flex w-full items-center justify-center rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+        className={
+          isRegistered
+            ? "inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-5 py-2.5 text-sm font-semibold text-emerald-300"
+            : "inline-flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition hover:shadow-cyan-500/35 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+        }
       >
-        {hasEnded
-          ? "Event Ended"
-          : isFull
-            ? "Event Full"
-            : isPending
-              ? "Registering..."
-              : "Register Now"}
-      </button>
+        {isRegistered ? (
+          <>
+            <CheckCircle2 className="h-4 w-4" />
+            <span>Registered</span>
+          </>
+        ) : hasEnded ? (
+          "Event Ended"
+        ) : isFull ? (
+          "Event Full"
+        ) : isPending ? (
+          "Registering..."
+        ) : (
+          "Register Now"
+        )}
+      </motion.button>
     </form>
   );
 }
