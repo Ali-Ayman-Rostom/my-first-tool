@@ -8,6 +8,7 @@ import {
   Ticket,
   UserCircle,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { signOutAction } from "@/app/auth/actions";
 import type { UserProfile } from "@/lib/profiles";
@@ -47,12 +48,17 @@ export function Navbar({ profile, userEmail, activePath = "/" }: NavbarProps) {
             href="/"
             className="group inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap text-base font-bold tracking-tight text-white transition"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 via-blue-500 to-cyan-400 text-xs font-black tracking-wider text-white shadow-lg shadow-blue-600/30 ring-1 ring-white/20 transition duration-200 group-hover:scale-105 group-hover:shadow-cyan-500/35">
-              EUI
-            </span>
+            <Image
+              src="/eui-logo.png"
+              alt="EUI"
+              width={225}
+              height={225}
+              preload
+              className="h-8 w-auto shrink-0 rounded-lg bg-white p-0.5 object-contain shadow-sm ring-1 ring-white/20 transition duration-200 group-hover:scale-105 sm:h-9"
+            />
             <div className="flex flex-col leading-none">
               <span className="bg-gradient-to-r from-white via-slate-100 to-cyan-200 bg-clip-text text-sm font-bold text-transparent sm:text-base">
-                EUI Campus Hub
+                Campus Hub
               </span>
               <span className="hidden text-[10px] font-medium tracking-wider text-slate-400 uppercase sm:block">
                 Knowledge City
@@ -227,11 +233,16 @@ export function NavbarSkeleton() {
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070d1f]/75 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl flex-nowrap items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 via-blue-500 to-cyan-400 text-xs font-black tracking-wider text-white">
-            EUI
-          </span>
-          <span className="text-base font-bold tracking-tight text-white">
-            EUI Campus Hub
+          <Image
+            src="/eui-logo.png"
+            alt="EUI"
+            width={225}
+            height={225}
+            preload
+            className="h-8 w-auto shrink-0 rounded-lg bg-white p-0.5 object-contain shadow-sm ring-1 ring-white/20 sm:h-9"
+          />
+          <span className="text-sm font-bold tracking-tight text-white sm:text-base">
+            Campus Hub
           </span>
         </div>
         <div className="h-8 w-44 shrink-0 animate-pulse rounded-full bg-white/10" />
