@@ -1,5 +1,6 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { getProfileById, type UserProfile } from "./profiles";
 import { createClient } from "./supabase/server";
 
@@ -15,14 +16,20 @@ export interface AuthenticatedContext {
   profile: UserProfile | null;
 }
 
-export async function getAuthContext(): Promise<AuthContext> {
+export const getAuthContext = cache(async (): Promise<AuthContext> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
 
-  if (error || !user) {
+  let user: User | null = null;
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (!error && data.user) {
+      user = data.user;
+    }
+  } catch {
+    user = null;
+  }
+
+  if (!user) {
     return { supabase, user: null, profile: null };
   }
 
@@ -34,7 +41,7 @@ export async function getAuthContext(): Promise<AuthContext> {
   }
 
   return { supabase, user, profile };
-}
+});
 
 export async function requireAuth(): Promise<AuthenticatedContext> {
   const context = await getAuthContext();

@@ -28,25 +28,13 @@ import { MajorBadgeList } from "@/components/MajorBadge";
 import { useToast } from "@/components/ToastProvider";
 import { buildGoogleCalendarUrl, downloadEventIcs } from "@/lib/calendar";
 import type { CampusEvent } from "@/lib/events";
+import { formatDate, formatTime } from "@/lib/format-date";
 import { calculateRemainingSeats } from "@/lib/registrations";
 
 function formatDateParts(isoString: string): { date: string; time: string } {
-  const parsed = new Date(isoString);
-  if (Number.isNaN(parsed.getTime())) {
-    return { date: isoString, time: "" };
-  }
-
   return {
-    date: new Intl.DateTimeFormat("en-US", {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    }).format(parsed),
-    time: new Intl.DateTimeFormat("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(parsed),
+    date: formatDate(isoString, "long"),
+    time: formatTime(isoString),
   };
 }
 

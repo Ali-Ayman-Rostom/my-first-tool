@@ -25,21 +25,13 @@ import { EventCoverBanner } from "@/components/EventCoverBanner";
 import { MajorBadgeList } from "@/components/MajorBadge";
 import { useToast } from "@/components/ToastProvider";
 import { buildGoogleCalendarUrl, downloadEventIcs } from "@/lib/calendar";
+import { formatDateTime } from "@/lib/format-date";
 import type { RegisteredEventTicket } from "@/lib/registrations";
 
 type TicketsTab = "upcoming" | "past";
 
 function formatEventDateTime(isoString: string): string {
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return isoString;
-  return new Intl.DateTimeFormat("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
+  return formatDateTime(isoString, { includeWeekday: true });
 }
 
 interface MyEventsClientProps {

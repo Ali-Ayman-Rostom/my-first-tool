@@ -30,6 +30,7 @@ import { MajorBadge, MajorBadgeList } from "@/components/MajorBadge";
 import { useToast } from "@/components/ToastProvider";
 import { UserAvatar } from "@/components/UserAvatar";
 import type { CampusEvent } from "@/lib/events";
+import { formatDateTime } from "@/lib/format-date";
 import {
   getMajorAccentGradient,
   getMajorLabel,
@@ -53,18 +54,7 @@ const ROLE_FILTER_OPTIONS: ReadonlyArray<{ id: RoleFilter; label: string }> = [
 ];
 
 function formatEventDate(isoString: string): string {
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) {
-    return isoString;
-  }
-
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
+  return formatDateTime(isoString);
 }
 
 interface AdminDashboardClientProps {

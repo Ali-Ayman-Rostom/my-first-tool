@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { ImageUploadDropzone } from "@/components/ImageUploadDropzone";
 import { useToast } from "@/components/ToastProvider";
+import { formatDateTime } from "@/lib/format-date";
 import type { LostFoundItem, LostFoundType } from "@/lib/lost-and-found";
 import {
   deleteLostFoundItemAction,
@@ -37,14 +38,7 @@ const FILTER_TABS: ReadonlyArray<{ id: FilterTab; label: string }> = [
 ];
 
 function formatPostedDate(isoString: string): string {
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return isoString;
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
+  return formatDateTime(isoString, { includeYear: false });
 }
 
 interface LostAndFoundClientProps {

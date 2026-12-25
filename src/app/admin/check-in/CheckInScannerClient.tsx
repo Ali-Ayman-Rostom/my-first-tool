@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useToast } from "@/components/ToastProvider";
 import type { CampusEvent } from "@/lib/events";
+import { formatTime } from "@/lib/format-date";
 import type { EventRegistration } from "@/lib/registrations";
 import { toggleManualCheckInAction, verifyQrTicketAction } from "./actions";
 
@@ -34,16 +35,6 @@ interface CheckInScannerClientProps {
   events: CampusEvent[];
   selectedEvent: CampusEvent | null;
   initialRegistrations: EventRegistration[];
-}
-
-function formatTime(isoString: string | null | undefined): string {
-  if (!isoString) return "";
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
 }
 
 export function CheckInScannerClient({
@@ -120,11 +111,7 @@ export function CheckInScannerClient({
         setScanBanner({
           status: result.status,
           message: result.message,
-          timestamp: new Date().toLocaleTimeString([], {
-            hour: "numeric",
-            minute: "2-digit",
-            second: "2-digit",
-          }),
+          timestamp: formatTime(new Date(), { includeSeconds: true }),
         });
 
         if (result.status === "checked_in" && result.registration) {

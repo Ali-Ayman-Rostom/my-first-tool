@@ -31,6 +31,7 @@ import { EventCoverBanner } from "@/components/EventCoverBanner";
 import { EventDetailDrawer } from "@/components/EventDetailDrawer";
 import { MajorBadge, MajorBadgeList } from "@/components/MajorBadge";
 import type { CampusEvent } from "@/lib/events";
+import { formatDate, formatTime } from "@/lib/format-date";
 import { getMajorLabel } from "@/lib/majors";
 import { calculateRemainingSeats } from "@/lib/registrations";
 import { EVENT_CATEGORIES, type EventCategory } from "@/lib/validation";
@@ -73,26 +74,10 @@ function formatDateParts(isoString: string): {
   shortDate: string;
   time: string;
 } {
-  const parsed = new Date(isoString);
-  if (Number.isNaN(parsed.getTime())) {
-    return { date: isoString, shortDate: isoString, time: "" };
-  }
-
   return {
-    date: new Intl.DateTimeFormat("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }).format(parsed),
-    shortDate: new Intl.DateTimeFormat("en-US", {
-      month: "short",
-      day: "numeric",
-    }).format(parsed),
-    time: new Intl.DateTimeFormat("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(parsed),
+    date: formatDate(isoString),
+    shortDate: formatDate(isoString, "short"),
+    time: formatTime(isoString),
   };
 }
 

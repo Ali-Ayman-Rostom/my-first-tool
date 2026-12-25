@@ -15,6 +15,7 @@ import { MajorBadgeList } from "@/components/MajorBadge";
 import { Navbar, NavbarSkeleton } from "@/components/Navbar";
 import { requireAuth } from "@/lib/auth";
 import { getEventById, isEventEnded } from "@/lib/events";
+import { formatDate, formatTime } from "@/lib/format-date";
 import {
   calculateRemainingSeats,
   getRegistrationCount,
@@ -38,22 +39,9 @@ const CATEGORY_BADGE_STYLES: Record<EventCategory, string> = {
 };
 
 function formatDateParts(isoString: string): { date: string; time: string } {
-  const parsed = new Date(isoString);
-  if (Number.isNaN(parsed.getTime())) {
-    return { date: isoString, time: "" };
-  }
-
   return {
-    date: new Intl.DateTimeFormat("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }).format(parsed),
-    time: new Intl.DateTimeFormat("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(parsed),
+    date: formatDate(isoString),
+    time: formatTime(isoString),
   };
 }
 
